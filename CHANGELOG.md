@@ -2,6 +2,12 @@
 
 Notable changes to this package are documented here.
 
+## [0.1.9] - 2026-12-08
+
+### Changed
+
+- Show the same read-only report from both footer format commands when called with `status` or no argument. The report shows the effective template, preset previews and templates, usage examples, and the user settings path.
+
 ## [0.1.8] - 2026-11-17
 
 ### Added
@@ -84,6 +90,7 @@ Notable changes to this package are documented here.
 - Renamed the npm package to the unscoped `pi-provider-service-tier` package identity.
 - Updated package metadata for the `0.1.6` release.
 
+[0.1.9]: https://github.com/luxmargos/pi-provider-service-tier/compare/0.1.8...0.1.9
 [0.1.8]: https://github.com/luxmargos/pi-provider-service-tier/compare/0.1.7...0.1.8
 [0.1.7]: https://github.com/luxmargos/pi-provider-service-tier/compare/0.1.6...0.1.7
 [0.1.6]: https://github.com/luxmargos/pi-provider-service-tier/compare/0.1.5...0.1.6
