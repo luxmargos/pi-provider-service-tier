@@ -25,25 +25,33 @@ When a blocked route is selected:
 - Default-file initialization is deferred. Stored settings and non-preset records are retained; bulk maintenance skips blocked/unresolved-API records. Startup retirement of old preset data still runs.
 - A running probe is cancelled when its selected model/API changes, without saving partial results.
 
-This does not block ordinary Pi requests or strip fields supplied by Pi/other extensions. Anthropic or Gemini models served through an allowed OpenRouter route follow OpenRouter's contract, not the native provider's contract.
+This does not block ordinary Pi requests or strip fields supplied by Pi/other extensions.
+
+## OpenRouter routing
+
+OpenRouter accepts the same top-level `service_tier` request field across Chat Completions, Responses, and Messages. Tier availability depends on the model and upstream endpoint. For example, OpenRouter's `priority` and `fast` aliases can select OpenAI Fast or a supported Claude Fast endpoint. Claude's native API controls Fast with `speed`. Check the model's endpoint list for its available tiers. [OpenRouter service tiers](https://openrouter.ai/docs/guides/features/service-tiers)
+
+`priority` can fall back to a default endpoint, and `ultrafast` tries priority before default. `flex` has a price-bounded fallback when Flex endpoints exist. With no Flex endpoint in the eligible pool, the request follows ordinary routing at standard rates. The extension's commands set `service_tier`. Restricting routing to a specific tier endpoint uses a separate OpenRouter setting such as `provider.only` with `openai/fast`. [OpenRouter routing rules](https://openrouter.ai/docs/guides/features/service-tiers#how-routing-works)
+
+The reported tier is top-level `service_tier` on Chat Completions and Responses and `usage.service_tier` on Messages. Messages reports the base tier as `standard`, while the other two report `default`. The support map records Probe results for the Pi provider, model, API, and auth mode. OpenRouter can select a different upstream endpoint on the next request. [OpenRouter response formats](https://openrouter.ai/docs/guides/features/service-tiers#api-response-differences) · [Probe evidence](support-and-probes.md#provider-response-evidence)
 
 ## Why native routes remain blocked
 
 | Pi provider/API | Required distinction |
 | --- | --- |
 | `anthropic` / `anthropic-messages` | Native Messages request tiers are `auto` and `standard_only`. Fast mode uses separate `speed: "fast"`; response labels such as `standard`, `priority`, and `batch` are not request enums. |
-| `google` / `google-generative-ai` | GenerateContent's SDK field is `config.serviceTier`, not a generic top-level `service_tier`. |
-| `google-vertex` / `google-vertex` | Vertex needs independently verified serialization and model/account eligibility. |
-| Gemini Interactions | A distinct schema with values including `standard` and `deferred`; do not transfer its enum to GenerateContent by assumption. |
+| `google` / `google-generative-ai` | The GenerateContent SDK uses `config.serviceTier`, which serializes to REST `serviceTier`. |
+| `google-vertex` / `google-vertex` | Vertex Flex and Priority PayGo use the `X-Vertex-AI-LLM-Shared-Request-Type` request header. The response reports the traffic type in `usageMetadata.trafficType`. |
+| Gemini Interactions | Its top-level `service_tier` supports `standard`, `flex`, and `priority`. Pi's Google provider uses GenerateContent. |
 | `amazon-bedrock` / `bedrock-converse-stream` | Converse uses `serviceTier: { type: "..." }`. InvokeModel uses a separate header. Provider-specific candidates include `reserved`. |
 
-Restoring these routes requires adapters, provider/API-specific probe candidates, serialization tests, and served-tier evidence—not just additional strings in the shared tier list. Implementation work is tracked in [TODO](https://github.com/luxmargos/pi-provider-service-tier/blob/main/TODO.md).
+Restoring these routes requires adapters, provider/API-specific probe candidates, serialization tests, and served-tier evidence. [Implementation plan](https://github.com/luxmargos/pi-provider-service-tier/blob/main/TODO.md)
 
 ## OpenAI fast and ultrafast
 
 The public OpenAI API documents `fast` as an alias for `priority` on applicable models. This does not establish acceptance of the literal `fast` value on ChatGPT OAuth or legacy Codex routes. Codex's logical Fast mode uses request `priority`; the extension's fast convenience commands also explicitly choose `priority`, without claiming it will actually be applied.
 
-`ultrafast` is a separate, higher-priced tier with separate limits. The public API guide describes GPT-6 Astra and GPT-6.1 Sol; model, plan, workspace, and authentication eligibility still need checking for your environment. No bundled record marks these models as supported.
+`ultrafast` is a separate, higher-priced tier with its own limits. The public Responses API lists it for eligible models. The public Chat Completions request schema lists `auto`, `default`, `flex`, `scale`, `priority`, and `fast`. [Ultrafast guide](https://developers.openai.com/api/docs/guides/ultrafast-mode) · [Chat Completions schema](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 
 HTTP is supported; OpenAI recommends persistent WebSockets for tool-heavy agentic workflows. This extension does not change Pi's transport.
 
@@ -66,5 +74,5 @@ Startup removes former preset information from current user/project settings and
 - xAI: [Priority Processing](https://docs.x.ai/developers/advanced-api-usage/priority-processing).
 - Groq: [Service tiers](https://console.groq.com/docs/service-tiers).
 - Anthropic: [Service tiers](https://platform.claude.com/docs/en/api/service-tiers), [Fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode).
-- Google: [Gemini Interactions](https://ai.google.dev/api/interactions-api).
+- Google: [Gemini GenerateContent](https://aistudio.google.com/api-reference/generate-content), [Gemini Interactions](https://aistudio.google.com/api-reference/interactions-api), [Vertex Priority PayGo](https://docs.cloud.google.com/gemini/platform/models/consumption-options/paygo/priority), [Vertex Flex PayGo](https://docs.cloud.google.com/gemini/platform/models/consumption-options/paygo/flex).
 - AWS: [ServiceTier](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ServiceTier.html), [InvokeModel](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_InvokeModel.html).
